@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sound & Hearing Safety</title>
+    <style>
+        :root {
+            --bg-color: #f2f2f7;
+            --card-color: #ffffff;
+            --text-main: #000000;
+            --text-sub: #8e8e93;
+            --accent-blue: #007aff;
+            --accent-green: #34c759;
+            --accent-red: #ff3b30;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .phone-wrapper {
+            width: 100%;
+            max-width: 390px;
+            background-color: var(--card-color);
+            border-radius: 40px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            overflow: hidden;
+            border: 8px solid #1c1c1e;
+            box-sizing: border-box;
+        }
+
+        .phone-header { padding: 25px 20px 10px 20px; }
+        .back-btn { color: var(--accent-blue); text-decoration: none; font-size: 17px; display: inline-block; margin-bottom: 10px; }
+        h1 { font-size: 28px; font-weight: 700; margin: 0; color: var(--text-main); }
+        .subtitle { font-size: 13px; color: var(--text-sub); margin: 5px 0 20px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .settings-group { background-color: #f2f2f7; margin: 0 16px 20px 16px; border-radius: 12px; overflow: hidden; }
+        .settings-row { background-color: var(--card-color); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e5ea; }
+        .settings-row:last-child { border-bottom: none; }
+        .row-label { font-size: 17px; color: var(--text-main); font-weight: 500; }
+        .row-sub { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+
+        .switch { position: relative; display: inline-block; width: 51px; height: 31px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider-toggle { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #e5e5ea; transition: .3s; border-radius: 31px; }
+        .slider-toggle:before { position: absolute; content: ""; height: 27px; width: 27px; left: 2px; bottom: 2px; background-color: white; transition: .3s; border-radius: 50%; box-shadow: 0 3px 8px rgba(0,0,0,0.15); }
+        input:checked + .slider-toggle { background-color: var(--accent-green); }
+        input:checked + .slider-toggle:before { transform: translateX(20px); }
+
+        .slider-container { flex-direction: column; align-items: flex-start; gap: 10px; }
+        .slider-header { display: flex; justify-content: space-between; width: 100%; }
+        .range-input { width: 100%; -webkit-appearance: none; background: #e5e5ea; height: 6px; border-radius: 3px; outline: none; }
+        .range-input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: white; box-shadow: 0 2px 6px rgba(0,0,0,0.2); cursor: pointer; }
+
+        .meter-container { background-color: var(--card-color); padding: 16px; margin: 0 16px 20px 16px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .meter-bar-bg { background-color: #e5e5ea; height: 14px; border-radius: 7px; overflow: hidden; position: relative; }
+        .meter-bar-fill { background-image: linear-gradient(to right, var(--accent-green), var(--accent-blue), var(--accent-red)); width: 0%; height: 100%; transition: width 0.1s ease; }
+    </style>
+</head>
+<body>
+
+    <div class="phone-wrapper">
+        <div class="phone-header">
+            <a href="#" class="back-btn">‹ Settings</a>
+            <h1>Hearing Safety</h1>
+            <div class="subtitle">Hardware Shield Controls</div>
+        </div>
+
+        <div class="settings-group">
+            <div class="settings-row">
+                <div>
+                    <div class="row-label">Smart Ear Shield</div>
+                    <div class="row-sub">Protect inner ears from peak bursts</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="shield-enable" {% if config.enabled %}checked{% endif %} onchange="sendSettings()">
+                    <span class="slider-toggle"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="meter-container">
+            <div class="slider-header">
+                <div class="row-label" style="font-size: 14px;">Live Output Level</div>
+                <div id="live-val" style="font-weight: bold; font-size: 14px; color: var(--accent-blue);">0%</div>
+            </div>
+            <div class="meter-bar-bg">
+                <div id="meter-fill" class="meter-bar-fill"></div>
+            </div>
+        </div>
+
+        <div class="settings-group">
+            <div class="settings-row slider-container">
+                <div class="slider-header">
+                    <div class="row-label">Decibel Peak Limit</div>
+                    <span id="threshold-val" style="font-weight: bold; color: var(--accent-red);">70%</span>
+                </div>
+                <input type="range" id="threshold-slider" class="range-input" min="30" max="95" value="70" oninput="updateLabel('threshold', this.value)" onchange="sendSettings()">
+            </div>
+
+            <div class="settings-row slider-container">
+                <div class="slider-header">
+                    <div class="row-label">Auto Mitigation Level</div>
+                    <span id="safe-val" style="font-weight: bold; color: var(--accent-green);">30%</span>
+                </div>
+                <input type="range" id="safe-slider" class="range-input" min="10" max="50" value="30" oninput="updateLabel('safe', this.value)" onchange="sendSettings()">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function updateLabel(type, val) {
+            document.getElementById(`${type}-val`).innerText = val + '%';
+        }
+
+        function sendSettings() {
+            const isEnabled = document.getElementById('shield-enable').checked;
+            const thresholdValue = document.getElementById('threshold-slider').value;
+            const safeValue = document.getElementById('safe-slider').value;
+
+            fetch('/update_settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    enabled: isEnabled,
+                    threshold: thresholdValue,
+                    safe_level: safeValue
+                })
+            });
+        }
+
+        setInterval(() => {
+            fetch('/get_live_data')
+                .then(res => res.json())
+                .then(data => {
+                    const percentage = Math.min(100, Math.round(data.peak * 100));
+                    document.getElementById('meter-fill').style.width = percentage + '%';
+                    document.getElementById('live-val').innerText = percentage + '%';
+                });
+        }, 100);
+    </script>
+</body>
+</html>
